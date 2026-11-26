@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 220" width="880" height="220">
+  <rect width="880" height="220" rx="14" fill="#0b1220"/>
+  <text x="28" y="38" fill="#f8fafc" font-family="Inter, sans-serif" font-size="17" font-weight="700">kuku-apk — Pure-Rust Zero-External-Binary APK / APKS Inspector (Apache-2.0)</text>
+
+  <rect x="28" y="66" width="260" height="120" rx="10" fill="#131f35" stroke="#38bdf8"/>
+  <text x="44" y="94" fill="#38bdf8" font-family="SF Mono, monospace" font-size="13" font-weight="700">.apk / .apks / .xapk</text>
+  <text x="44" y="120" fill="#e2e8f0" font-family="SF Mono, monospace" font-size="11.5">ZIP + Split Bundle Reader</text>
+  <text x="44" y="142" fill="#e2e8f0" font-family="SF Mono, monospace" font-size="11.5">Zero aapt2 / apksigner Deps</text>
+  <text x="44" y="164" fill="#34d399" font-family="SF Mono, monospace" font-size="11.5">Deterministic SHA-256 Digest</text>
+
+  <rect x="310" y="66" width="260" height="120" rx="10" fill="#131f35" stroke="#a78bfa"/>
+  <text x="326" y="94" fill="#a78bfa" font-family="SF Mono, monospace" font-size="13" font-weight="700">Binary AXML &amp; ARSC</text>
+  <text x="326" y="120" fill="#e2e8f0" font-family="SF Mono, monospace" font-size="11.5">AndroidManifest.xml Decoder</text>
+  <text x="326" y="142" fill="#e2e8f0" font-family="SF Mono, monospace" font-size="11.5">Package / Version / ABI / SDK</text>
+  <text x="326" y="164" fill="#e2e8f0" font-family="SF Mono, monospace" font-size="11.5">Uses-Permission Enumeration</text>
+
+  <rect x="592" y="66" width="260" height="120" rx="10" fill="#131f35" stroke="#34d399"/>
+  <text x="608" y="94" fill="#34d399" font-family="SF Mono, monospace" font-size="13" font-weight="700">Store Compliance Gate</text>
+  <text x="608" y="120" fill="#e2e8f0" font-family="SF Mono, monospace" font-size="11.5">Controller: 0 Sensitive Perms</text>
+  <text x="608" y="142" fill="#e2e8f0" font-family="SF Mono, monospace" font-size="11.5">arm64-v8a Split Verification</text>
+  <text x="608" y="164" fill="#34d399" font-family="SF Mono, monospace" font-size="11.5">Runs Directly in WASM / CI</text>
+</svg>
