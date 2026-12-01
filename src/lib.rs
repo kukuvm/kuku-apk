@@ -167,8 +167,8 @@ fn inspect_zip_source<Z: ZipSource>(
         } else if lower_split.contains("x86_64") {
             abis.insert("x86_64".to_owned());
         }
-        if let Ok(split_bytes) = zip.read_by_index_capped(*idx, 96 * 1024 * 1024) {
-            if let Ok(split_zip) = ZipSliceIndex::parse(&split_bytes) {
+        if let Ok(split_bytes) = zip.read_by_index_capped(*idx, 96 * 1024 * 1024)
+            && let Ok(split_zip) = ZipSliceIndex::parse(&split_bytes) {
                 let (split_abis, split_game_lib) = scan_zip_abis_and_game_libs(&split_zip);
                 abis.extend(split_abis);
                 if split_game_lib && !merged.is_game {
@@ -176,7 +176,6 @@ fn inspect_zip_source<Z: ZipSource>(
                     merged.recommended_orientation = "landscape".to_owned();
                 }
             }
-        }
     }
 
     merged.native_abis = abis.into_iter().collect();
@@ -339,11 +338,10 @@ fn extract_best_icon_bytes<Z: ZipSource>(
         }
     }
 
-    if let Some((_, name)) = best_entry {
-        if let Ok(bytes) = zip.read_entry_capped(name, 8 * 1024 * 1024) {
+    if let Some((_, name)) = best_entry
+        && let Ok(bytes) = zip.read_entry_capped(name, 8 * 1024 * 1024) {
             return (Some(bytes), Some(mime_for_path(name)));
         }
-    }
     (None, None)
 }
 
@@ -389,9 +387,9 @@ fn scan_zip_abis_and_game_libs<Z: ZipSource>(zip: &Z) -> (BTreeSet<String>, bool
     let mut abis = BTreeSet::new();
     let mut has_game_lib = false;
     for entry in zip.entries() {
-        if let Some(rest) = entry.name.strip_prefix("lib/") {
-            if let Some((abi, file)) = rest.split_once('/') {
-                if file.ends_with(".so") {
+        if let Some(rest) = entry.name.strip_prefix("lib/")
+            && let Some((abi, file)) = rest.split_once('/')
+                && file.ends_with(".so") {
                     abis.insert(abi.to_owned());
                     let lower = file.to_ascii_lowercase();
                     if lower.contains("libunity.so")
@@ -404,8 +402,6 @@ fn scan_zip_abis_and_game_libs<Z: ZipSource>(zip: &Z) -> (BTreeSet<String>, bool
                         has_game_lib = true;
                     }
                 }
-            }
-        }
     }
     (abis, has_game_lib)
 }

@@ -278,13 +278,11 @@ pub fn parse_android_manifest(axml: &[u8]) -> Result<ParsedManifest, ApkInspectE
                             }
                         }
                         "uses-permission" | "uses-permission-sdk-23" => {
-                            if a_res_id == ATTR_NAME || a_name == "name" {
-                                if let Some(p) = val.as_str() {
-                                    if !p.is_empty() && !out.uses_permissions.iter().any(|x| x == p) {
+                            if (a_res_id == ATTR_NAME || a_name == "name")
+                                && let Some(p) = val.as_str()
+                                    && !p.is_empty() && !out.uses_permissions.iter().any(|x| x == p) {
                                         out.uses_permissions.push(p.to_owned());
                                     }
-                                }
-                            }
                         }
                         "application" => {
                             if a_res_id == ATTR_LABEL || a_name == "label" {
@@ -324,8 +322,8 @@ pub fn parse_android_manifest(axml: &[u8]) -> Result<ParsedManifest, ApkInspectE
                             }
                         }
                         "category" => {
-                            if (a_res_id == ATTR_NAME || a_name == "name") && tag_stack.iter().any(|t| t == "activity" || t == "activity-alias") {
-                                if let Some(cat) = val.as_str() {
+                            if (a_res_id == ATTR_NAME || a_name == "name") && tag_stack.iter().any(|t| t == "activity" || t == "activity-alias")
+                                && let Some(cat) = val.as_str() {
                                     if cat == "android.intent.category.LAUNCHER" {
                                         current_activity_is_launcher = true;
                                     } else if cat == "android.intent.category.LEANBACK_LAUNCHER" {
@@ -333,7 +331,6 @@ pub fn parse_android_manifest(axml: &[u8]) -> Result<ParsedManifest, ApkInspectE
                                         out.is_game_flag = true;
                                     }
                                 }
-                            }
                         }
                         _ => {}
                     }
@@ -341,14 +338,13 @@ pub fn parse_android_manifest(axml: &[u8]) -> Result<ParsedManifest, ApkInspectE
                 tag_stack.push(elem_name);
             }
             RES_XML_END_ELEMENT_TYPE => {
-                if let Some(popped) = tag_stack.pop() {
-                    if (popped == "activity" || popped == "activity-alias")
+                if let Some(popped) = tag_stack.pop()
+                    && (popped == "activity" || popped == "activity-alias")
                         && current_activity_is_launcher
                         && out.launcher_orientation.is_none()
                     {
                         out.launcher_orientation = current_activity_orientation;
                     }
-                }
             }
             _ => {}
         }
