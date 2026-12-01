@@ -97,12 +97,11 @@ fn find_eocd_offset(tail: &[u8], tail_base_offset: u64, total_len: u64) -> Resul
             })?;
             if z64_off >= tail_base_offset {
                 let rel = (z64_off - tail_base_offset) as usize;
-                if read_u32_le(tail, rel) == Some(ZIP64_EOCD_SIG) {
-                    if let (Some(sz), Some(off)) = (read_u64_le(tail, rel + 40), read_u64_le(tail, rel + 48)) {
+                if read_u32_le(tail, rel) == Some(ZIP64_EOCD_SIG)
+                    && let (Some(sz), Some(off)) = (read_u64_le(tail, rel + 40), read_u64_le(tail, rel + 48)) {
                         cd_size = sz;
                         cd_offset = off;
                     }
-                }
             }
         }
     }
@@ -323,9 +322,9 @@ impl ZipFileIndex {
             if eocd_tail_off >= 20 {
                 // Rescan specifically for ZIP64 locator right before EOCD
                 let (eocd_idx, _, _) = find_eocd_offset(&tail, tail_start, file_len)?;
-                if eocd_idx >= 20 && read_u32_le(&tail, eocd_idx - 20) == Some(ZIP64_EOCD_LOCATOR_SIG) {
-                    if let Some(z64_off) = read_u64_le(&tail, eocd_idx - 12) {
-                        if z64_off + 56 <= file_len {
+                if eocd_idx >= 20 && read_u32_le(&tail, eocd_idx - 20) == Some(ZIP64_EOCD_LOCATOR_SIG)
+                    && let Some(z64_off) = read_u64_le(&tail, eocd_idx - 12)
+                        && z64_off + 56 <= file_len {
                             f.seek(SeekFrom::Start(z64_off))?;
                             let mut z64 = [0u8; 56];
                             f.read_exact(&mut z64)?;
@@ -334,8 +333,6 @@ impl ZipFileIndex {
                                 cd_offset = read_u64_le(&z64, 48).unwrap_or(cd_offset);
                             }
                         }
-                    }
-                }
             }
         }
 
