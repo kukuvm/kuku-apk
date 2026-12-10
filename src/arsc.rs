@@ -70,7 +70,7 @@ impl ArscIndex {
                     }
                 }
                 RES_TABLE_PACKAGE_TYPE if cur + 284 <= cur + c_size => {
-                    let pkg_id = (read_u32_le(arsc, cur + 8).unwrap_or(0x7f) & 0xff) as u32;
+                    let pkg_id = read_u32_le(arsc, cur + 8).unwrap_or(0x7f) & 0xff;
                     parse_package_chunk(
                         arsc,
                         cur + c_hdr,

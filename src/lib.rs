@@ -545,13 +545,86 @@ mod tests {
         }
     }
 
+    /// Builds a minimal binary-AXML `AndroidManifest.xml` (`RES_XML_TYPE` `0x0003` + UTF-8
+    /// `ResStringPool` + `<manifest package="...">`) so standalone unit tests execute with zero
+    /// external APK fixtures on disk.
+    fn build_minimal_axml_manifest(package_name: &str) -> Vec<u8> {
+        let strings = ["manifest", "package", package_name];
+        let mut pool_data = Vec::new();
+        let mut offsets = Vec::with_capacity(strings.len());
+        for s in strings {
+            offsets.push(pool_data.len() as u32);
+            let b = s.as_bytes();
+            assert!(b.len() < 128);
+            pool_data.push(b.len() as u8); // UTF-16 char count (<128 ASCII)
+            pool_data.push(b.len() as u8); // UTF-8 byte count (<128)
+            pool_data.extend_from_slice(b);
+            pool_data.push(0);
+        }
+        while pool_data.len() % 4 != 0 {
+            pool_data.push(0);
+        }
+        let sp_header_size: u16 = 28;
+        let strings_start: u32 = u32::from(sp_header_size) + (strings.len() as u32) * 4;
+        let sp_chunk_size: u32 = strings_start + (pool_data.len() as u32);
+
+        let mut sp = Vec::with_capacity(sp_chunk_size as usize);
+        sp.extend_from_slice(&0x0001u16.to_le_bytes()); // RES_STRING_POOL_TYPE
+        sp.extend_from_slice(&sp_header_size.to_le_bytes());
+        sp.extend_from_slice(&sp_chunk_size.to_le_bytes());
+        sp.extend_from_slice(&(strings.len() as u32).to_le_bytes()); // stringCount
+        sp.extend_from_slice(&0u32.to_le_bytes()); // styleCount
+        sp.extend_from_slice(&(1u32 << 8).to_le_bytes()); // flags = UTF8_FLAG
+        sp.extend_from_slice(&strings_start.to_le_bytes());
+        sp.extend_from_slice(&0u32.to_le_bytes()); // stylesStart
+        for off in offsets {
+            sp.extend_from_slice(&off.to_le_bytes());
+        }
+        sp.extend_from_slice(&pool_data);
+
+        // RES_XML_START_ELEMENT_TYPE (0x0102): 16-byte ResXMLTree_node header + 20-byte attrExt + 1 * 20-byte attribute = 56 bytes
+        let mut start_el = Vec::with_capacity(56);
+        start_el.extend_from_slice(&0x0102u16.to_le_bytes());
+        start_el.extend_from_slice(&16u16.to_le_bytes());
+        start_el.extend_from_slice(&56u32.to_le_bytes());
+        start_el.extend_from_slice(&1u32.to_le_bytes()); // lineNumber
+        start_el.extend_from_slice(&u32::MAX.to_le_bytes()); // comment
+        start_el.extend_from_slice(&u32::MAX.to_le_bytes()); // ns
+        start_el.extend_from_slice(&0u32.to_le_bytes()); // name = "manifest"
+        start_el.extend_from_slice(&20u16.to_le_bytes()); // attributeStart
+        start_el.extend_from_slice(&20u16.to_le_bytes()); // attributeSize
+        start_el.extend_from_slice(&1u16.to_le_bytes()); // attributeCount
+        start_el.extend_from_slice(&0u16.to_le_bytes()); // idIndex
+        start_el.extend_from_slice(&0u16.to_le_bytes()); // classIndex
+        start_el.extend_from_slice(&0u16.to_le_bytes()); // styleIndex
+        // Attribute #0: package="<package_name>"
+        start_el.extend_from_slice(&u32::MAX.to_le_bytes()); // ns
+        start_el.extend_from_slice(&1u32.to_le_bytes()); // name = "package"
+        start_el.extend_from_slice(&2u32.to_le_bytes()); // rawValue = package_name
+        start_el.extend_from_slice(&8u16.to_le_bytes()); // typedValue.size
+        start_el.push(0); // res0
+        start_el.push(0x03); // TYPE_STRING
+        start_el.extend_from_slice(&2u32.to_le_bytes()); // data = string index 2
+
+        let total_size = 8 + (sp.len() as u32) + (start_el.len() as u32);
+        let mut axml = Vec::with_capacity(total_size as usize);
+        axml.extend_from_slice(&0x0003u16.to_le_bytes()); // RES_XML_TYPE
+        axml.extend_from_slice(&8u16.to_le_bytes());
+        axml.extend_from_slice(&total_size.to_le_bytes());
+        axml.extend_from_slice(&sp);
+        axml.extend_from_slice(&start_el);
+        axml
+    }
+
     #[test]
     fn pure_rust_inspector_handles_split_apks_bundle_and_abi_detection() {
         let launcher_path = repo_root().join("resources/bin/kuku-launcher.apk");
-        if !launcher_path.is_file() {
-            return;
-        }
-        let base_apk = fs::read(launcher_path).expect("read kuku-launcher.apk");
+        let base_apk = if launcher_path.is_file() {
+            fs::read(launcher_path).expect("read kuku-launcher.apk")
+        } else {
+            let axml = build_minimal_axml_manifest("com.kukuvm.launcher");
+            build_stored_zip(&[("AndroidManifest.xml", &axml)])
+        };
         let arm64_split = build_stored_zip(&[("lib/arm64-v8a/libunity.so", b"\x7fELFstub")]);
         let apks_bundle = build_stored_zip(&[
             ("base.apk", &base_apk),
